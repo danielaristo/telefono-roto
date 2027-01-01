@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>📞 TELÉFONO ROTO</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0b3d2e;color:#f6f1e3;font:18px/1.35 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+main{max-width:820px;margin:0 auto;padding:12px 18px 24px;text-align:center;display:grid;gap:12px}h1,h2{font-family:Georgia,serif;margin:0}h1{font-size:clamp(1.5rem,5vw,2.3rem)}
+button{font:600 1.15rem system-ui,sans-serif;cursor:pointer;border:0;border-radius:40px;padding:14px 28px;background:#c9a227;color:#0b3d2e;touch-action:manipulation}button:disabled{opacity:.35}
+button.sec{background:transparent;color:#f6f1e3;border:2px solid #ffffff55;font-size:1rem;padding:9px 18px}.hide{display:none!important}
+input.nom{width:100%;font:inherit;font-size:22px;padding:11px 16px;border:0;border-radius:12px;background:#f6f1e3;color:#1d2a24;-webkit-user-select:text;user-select:text}
+.fila{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}.col{display:grid;gap:12px}
+.carta{background:#f6f1e3;color:#1d2a24;border-radius:18px;padding:18px}.tabla{background:#0f4b39;border-radius:14px;padding:8px}.tabla div{display:flex;justify-content:space-between;gap:10px;padding:5px 12px}
+.reloj{font:700 4rem Georgia,serif;line-height:1.1}select{font:inherit;padding:6px 10px;border-radius:8px}#frase,#tema{font:700 clamp(1.6rem,6vw,2.6rem)/1.2 Georgia,serif}#tema{font-size:1.5rem;padding:8px}button.color{width:42px;height:42px;padding:0;border-radius:50%;border:3px solid #ffffff55}button.color.on{border-color:#c9a227;transform:scale(1.18)}#juego .reloj{font-size:2.6rem}
+#hoja{display:block;width:100%;height:calc(100vh - 340px);height:calc(100dvh - 340px);min-height:320px;background:#fff;border-radius:14px;touch-action:none;-webkit-touch-callout:none;cursor:crosshair}#ver,#cadena img{width:100%;max-height:52vh;object-fit:contain;background:#fff;border-radius:12px}#pista{font:700 1.5rem Georgia,serif;color:#f0c94a}.tx{font:700 2rem Georgia,serif}
+@media (orientation:landscape){main{max-width:1100px;padding-top:6px;gap:8px}main:has(#juego:not(.hide))>h1{display:none}#hoja{height:calc(100vh - 220px);height:calc(100dvh - 220px);min-height:280px}#ver{max-height:42vh}}</style></head><body><main><h1>📞 TELÉFONO ROTO</h1><section id="inicio" class="col"><p>El primero <b>dibuja</b> una frase secreta, el siguiente <b>escribe</b> lo que cree que es, el otro dibuja lo escrito… Al final se ve cómo se deformó.</p><div class="fila"><label>¿Cuántos juegan? <select id="nj"></select></label><label>Segundos para dibujar <select id="sg"><option>30</option><option selected>45</option><option>60</option><option>90</option></select></label></div><button onclick="empezar()">Empezar</button></section>
+<section id="pase" class="col hide"><h2 id="quien"></h2><p id="que"></p><p><b>Los que ya jugaron pueden mirar, sin hablar ni soplar.<br>Los que faltan, de espaldas.</b></p><button onclick="ver()">Estoy listo ▶</button><button class="sec" onclick="vista('inicio')">Salir</button></section>
+<section id="secreto" class="col hide"><p>Tu frase secreta es</p><div class="carta" id="frase"></div><div class="fila"><button onclick="dibujar()">Dibujar ✏️</button><button class="sec" onclick="otra()">Cambiar frase</button></div></section>
+<section id="juego" class="col hide"><div id="tema" class="carta"></div><div class="fila"><div class="reloj" id="reloj"></div><div id="colores" class="fila"></div><button class="sec" onclick="trazos.pop();actual=null;pintar()">↩</button><button class="sec" onclick="trazos=[];pintar()">🗑</button></div><canvas id="hoja"></canvas><button onclick="listo()">Listo ✔</button></section>
+<section id="escribir" class="col hide"><img id="ver" alt="El dibujo"><p>¿Qué es esto?</p><div id="pista"></div><input class="nom" id="resp" maxlength="60" autocomplete="off" placeholder="Escribe lo que ves"><button onclick="responder()">Listo ✔</button></section>
+<section id="final" class="col hide"><h2 id="tf"></h2><div id="cadena" class="col"></div><div class="fila"><button id="mas" onclick="destapar()">Ver lo siguiente ▶</button><button class="sec" onclick="empezar()">Otra ronda</button><button class="sec" onclick="vista('inicio')">Inicio</button></div></section></main><script>
+const $=id=>document.getElementById(id);
+const NOMBRES=["Equipo Pecueca","Los Buñuelos","Los Dormilones","Las Tías Chismosas","Los Perezosos","Equipo Mentira","Los Flojos","Los Colados","Equipo Excusas"];
+const mezcla=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const vista=v=>document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hide",s.id!==v));
+let AC=null,T=null;
+function audio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}}
+function pito(f,d){try{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.2,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function parar(){clearInterval(T);T=null}
+function cuenta(seg,el,fin){parar();const hasta=Date.now()+seg*1000;let ult=seg;el.textContent=seg;
+  T=setInterval(()=>{const q=Math.max(0,Math.ceil((hasta-Date.now())/1000));if(q!==ult){ult=q;el.textContent=q;if(q>0&&q<=5)pito(660,.12)}if(!q){parar();pito(220,.9);fin()}},200)}
+function campos(n){const a=[...document.querySelectorAll("input.nom")].map(c=>c.value);
+  $("noms").innerHTML=Array.from({length:n},(_,i)=>`<input class="nom" maxlength="30" autocomplete="off" placeholder="Nombre del equipo ${i+1}">`).join("");
+  document.querySelectorAll("input.nom").forEach((c,i)=>c.value=a[i]||"")}
+function sortear(){const m=mezcla(NOMBRES);document.querySelectorAll("input.nom").forEach((c,i)=>c.value=m[i])}
+const nombres=()=>[...document.querySelectorAll("input.nom")].map((c,i)=>c.value.trim()||"Equipo "+(i+1));
+const tabla=(eq,p)=>eq.map((n,i)=>[n,p[i]]).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div><span>${esc(n)}</span><b>${v}</b></div>`).join("");
+const F=["Un perro en bicicleta", "Un gato pescando", "Una vaca en la playa", "Un elefante con paraguas", "Un payaso llorando", "Un pez con sombrero", "Una abuela en patines", "Un pollo bailando", "Un mono tocando guitarra", "Un cerdo volando", "Un bebé manejando", "Una jirafa en ascensor", "Un astronauta comiendo helado", "Una rana cantando", "Un pingüino en la playa", "Un caballo con gafas", "Un ratón cargando un queso gigante", "Una bruja en moto", "Un león en el dentista", "Un fantasma asustado", "Un robot barriendo", "Una tortuga en patineta", "Un oso haciendo yoga", "Un pirata bañándose", "Una princesa jugando fútbol", "Un dragón soplando velas", "Un pulpo cocinando", "Un conejo con maleta", "Una ballena en una piscina", "Un búho dormido en clase", "Papá Noel atascado", "Un dinosaurio con cepillo de dientes", "Una araña tejiendo una bufanda", "Un burro leyendo", "Un sol con bufanda", "Una nube llorando sobre una casa", "Un tiburón en bicicleta", "Una gallina en el médico", "Un extraterrestre comiendo pizza", "Un camello en la nieve", "Una hormiga levantando pesas", "Un cocodrilo en la peluquería", "Un mago sin sombrero", "Un superhéroe planchando", "Una sirena en un trancón", "Un vampiro en la playa", "Un buñuelo corriendo", "Un gato dirigiendo una orquesta", "Un árbol de Navidad bailando", "Una arepa con ojos"];
+const COL=["#111111","#d32f2f","#1565c0","#2e7d32","#f9a825","#8d5524","#ffffff"];
+let N,k,cad=[],mazo=[],trazos=[],actual=null,color=COL[0],hayLapiz=false,abierto=false,vistos=0;
+const cv=$("hoja"),cx=cv.getContext("2d");
+$("nj").innerHTML=Array.from({length:10},(_,i)=>`<option ${i+3===5?"selected":""}>${i+3}</option>`).join("");
+$("colores").innerHTML=COL.map((c,i)=>`<button class="color" aria-label="${c==="#ffffff"?"Borrador":"Color "+(i+1)}" style="background:${c}" onclick="usar(${i})">${c==="#ffffff"?"🧽":""}</button>`).join("");
+function usar(i){color=COL[i];document.querySelectorAll(".color").forEach((b,n)=>b.classList.toggle("on",n===i))}
+function otra(){if(!mazo.length)mazo=mezcla(F);cad=[{t:mazo.pop()}];$("frase").textContent=cad[0].t}
+function empezar(){audio();parar();N=+$("nj").value;k=0;otra();pase()}
+/* k = jugador (0..N-1); los pares dibujan, los impares escriben */
+const dibuja=()=>k%2===0;
+function pase(){$("quien").textContent=`Pásenle el iPad al jugador ${k+1} de ${N}`;$("que").textContent=dibuja()?"Te toca dibujar ✏️":"Te toca adivinar el dibujo ⌨️";vista("pase")}
+function ver(){if(k===0)return vista("secreto");if(dibuja())return dibujar();$("ver").src=cad[cad.length-1].img;$("resp").value="";const n=cad[cad.length-2].t.trim().split(/\s+/).length;$("pista").textContent=`La frase tiene ${n} ${n===1?"palabra":"palabras"}`;vista("escribir")}
+function medir(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;if(!r.width)return;cv.width=r.width*d;cv.height=r.height*d;pintar()}
+function linea(s){const W=cv.width,H=cv.height;cx.strokeStyle=cx.fillStyle=s.c;cx.lineCap=cx.lineJoin="round";cx.lineWidth=(s.c==="#ffffff"?.06:.009)*W;cx.beginPath();
+  if(s.p.length<2){cx.arc(s.p[0][0]*W,s.p[0][1]*H,cx.lineWidth/2,0,7);cx.fill();return}cx.moveTo(s.p[0][0]*W,s.p[0][1]*H);s.p.slice(1).forEach(q=>cx.lineTo(q[0]*W,q[1]*H));cx.stroke()}
+function pintar(){cx.fillStyle="#ffffff";cx.fillRect(0,0,cv.width,cv.height);trazos.forEach(linea)}
+const punto=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+cv.addEventListener("pointerdown",e=>{if(e.pointerType==="pen")hayLapiz=true;else if(e.pointerType==="touch"&&hayLapiz)return;if(actual)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}actual={id:e.pointerId,c:color,p:[punto(e)]};trazos.push(actual);pintar()});
+cv.addEventListener("pointermove",e=>{if(!actual||e.pointerId!==actual.id)return;e.preventDefault();actual.p.push(punto(e));pintar()});
+["pointerup","pointercancel"].forEach(n=>cv.addEventListener(n,e=>{if(actual&&e.pointerId===actual.id)actual=null}));
+["touchstart","touchmove"].forEach(n=>cv.addEventListener(n,e=>e.preventDefault(),{passive:false}));
+function dibujar(){audio();trazos=[];actual=null;usar(0);abierto=true;$("tema").textContent="Dibuja: "+cad[cad.length-1].t;vista("juego");medir();cuenta(+$("sg").value,$("reloj"),listo)}
+function listo(){if(!abierto)return;abierto=false;parar();actual=null;cad.push({img:cv.toDataURL()});avanzar()}
+function responder(){const t=$("resp").value.trim();if(!t){$("resp").focus();return}$("resp").blur();cad.push({t});avanzar()}
+function avanzar(){k++;if(k<N)return pase();vistos=0;$("cadena").innerHTML="";$("tf").textContent="¡Veamos qué pasó! Reúnanse todos";$("mas").classList.remove("hide");vista("final")}
+function destapar(){const c=cad[vistos],d=document.createElement("div");d.className="carta";
+  d.innerHTML=c.img?`<small>Jugador ${vistos} dibujó</small><img src="${c.img}" alt="Dibujo">`:`<small>${vistos?"Jugador "+vistos+" escribió":"La frase secreta era"}</small><div class="tx">${esc(c.t)}</div>`;
+  $("cadena").appendChild(d);pito(600,.15);if(++vistos>=cad.length)$("mas").classList.add("hide");d.scrollIntoView({behavior:"smooth",block:"nearest"})}
+window.addEventListener("resize",()=>{if(abierto)medir()});
+</script></body></html>
